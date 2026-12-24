@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chicago 2026 · Travel Itinerary</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+  :root {
+    --bg: #0b1320;
+    --panel: rgba(15, 25, 42, 0.94);
+    --card: #132036;
+    --card-hover: #1a2b47;
+    --border: rgba(148, 163, 184, 0.2);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #f59e0b;
+    --green: #34d399;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+  body.light {
+    --bg: #eef2f6;
+    --panel: rgba(255, 255, 255, 0.95);
+    --card: #ffffff;
+    --card-hover: #f8fafc;
+    --border: rgba(15, 23, 42, 0.14);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --accent-2: #d97706;
+    --green: #059669;
+    --shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top Header */
+  header {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    z-index: 1000;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .brand .dates {
+    font-size: 0.82rem;
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .brand .meta {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button.pill {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+  }
+  button.pill:hover { background: var(--card-hover); border-color: var(--accent); }
+  button.pill.active { background: var(--accent); color: #071322; border-color: var(--accent); }
+
+  /* Main Layout */
+  .workspace {
+    position: relative;
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  aside.sidebar {
+    width: 370px;
+    max-width: 90vw;
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 900;
+    transition: transform 0.25s ease;
+  }
+  aside.sidebar.collapsed {
+    transform: translateX(-100%);
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+  }
+  .day-tabs {
+    display: flex;
+    gap: 5px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .day-tab {
+    flex: 1;
+    min-width: 58px;
+    padding: 6px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .day-tab.active {
+    background: var(--accent);
+    color: #061322;
+    border-color: var(--accent);
+  }
+  .day-banner {
+    padding: 10px 14px;
+    background: rgba(56, 189, 248, 0.08);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+  .day-banner strong { color: var(--accent); }
+  .stops-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .stop-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .stop-card:hover { background: var(--card-hover); }
+  .stop-card.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  .stop-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .stop-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent);
+  }
+  .stop-badge.confirmed {
+    background: rgba(52, 211, 153, 0.16);
+    color: var(--green);
+  }
+  .stop-time {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .stop-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .stop-sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  /* Map Stage */
+  .map-stage {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: #0d1626;
+  }
+  #map {
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+  /* Dark-mode CSS filter on free OpenStreetMap tiles (zero API keys needed) */
+  body:not(.light) .osm-tiles {
+    filter: invert(100%) hue-rotate(195deg) brightness(92%) contrast(94%) saturate(85%);
+  }
+  .leaflet-control-zoom { display: none !important; }
+  .leaflet-control-attribution {
+    background: var(--panel) !important;
+    color: var(--muted) !important;
+    font-size: 10px !important;
+  }
+  .leaflet-control-attribution a { color: var(--accent) !important; }
+
+  /* Custom Map Pin Markers */
+  .pin-marker {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 12px;
+    color: #061322;
+    border: 2.5px solid #0f172a;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+    transition: transform 0.2s ease;
+  }
+  .pin-marker.selected {
+    transform: scale(1.28);
+    border-color: #ffffff;
+    box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.38), 0 4px 14px rgba(0,0,0,0.6);
+  }
+  .plane-marker {
+    font-size: 22px;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6));
+    transition: transform 0.2s ease;
+  }
+
+  /* Floating Map Controls */
+  .floating-top-left {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    gap: 8px;
+    z-index: 800;
+  }
+  .zoom-controls {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 800;
+  }
+  .zoom-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .zoom-btn:hover { border-color: var(--accent); }
+
+  /* Bottom Playback Bar */
+  .playback-bar {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 7px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: var(--shadow);
+    z-index: 800;
+    max-width: 94vw;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .speed-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 3px 8px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .speed-btn.active {
+    background: var(--accent);
+    color: #071322;
+    border-color: var(--accent);
+  }
+
+  /* Detail Drawer / Card */
+  .detail-card {
+    position: absolute;
+    bottom: 72px;
+    right: 16px;
+    width: 350px;
+    max-width: calc(100vw - 32px);
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    z-index: 850;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .detail-card.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+  }
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .detail-header h3 {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .close-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .detail-meta {
+    font-size: 0.78rem;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .detail-desc {
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .detail-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+
+  /* Modal Overlay (Start Trip & Unlock Pricing) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 10, 20, 0.78);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 16px;
+  }
+  .modal-backdrop.hidden { display: none; }
+  .modal-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    max-width: 440px;
+    width: 100%;
+    padding: 24px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .modal-box h2 {
+    font-size: 1.45rem;
+    margin-bottom: 6px;
+  }
+  .modal-box p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 16px;
+    line-height: 1.45;
+  }
+  .hero-badge {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    margin: 0 auto 14px auto;
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.2rem;
+    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+  }
+  .modal-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #061322;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    cursor: pointer;
+    width: 100%;
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .cost-table {
+    width: 100%;
+    text-align: left;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 0.82rem;
+  }
+  .cost-table td, .cost-table th {
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cost-table th { color: var(--muted); }
+
+  @media (max-width: 768px) {
+    aside.sidebar {
+      position: absolute;
+      top: 0; bottom: 0; left: 0;
+      width: 310px;
+    }
+    .detail-card {
+      bottom: 68px;
+      left: 12px;
+      right: 12px;
+      width: auto;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Welcome Splash Modal -->
+<div id="welcomeModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="hero-badge">🏙️</div>
+    <h2>✈ Chicago 2026</h2>
+    <p><strong>An Interactive Journey</strong><br>Dec 26–30, 2026 &bull; 2 Adults &bull; 15 Stops<br>Base: Sable at Navy Pier Chicago, Curio Collection by Hilton</p>
+    <button class="btn-primary" onclick="startJourney()">✈ Start the Trip</button>
+  </div>
+</div>
+
+<!-- Pricing Unlock Modal -->
+<div id="pricingModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <h2>🔐 Trip Costs &amp; CityPASS Savings</h2>
+    <p>Enter passcode <strong>2026</strong> (or click Quick Unlock) to view full attraction, simulator, and CityPASS savings details.</p>
+    <input type="password" id="passInput" class="modal-input" placeholder="Passcode: 2026" onkeydown="if(event.key==='Enter') unlockPricing()">
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <button class="btn-secondary" style="flex:1;" onclick="closePricingModal()">Cancel</button>
+      <button class="btn-primary" style="flex:1;" onclick="unlockPricing()">Unlock</button>
+    </div>
+    <button class="btn-secondary" style="width:100%; font-size:0.78rem;" onclick="document.getElementById('passInput').value='2026'; unlockPricing();">Quick Unlock (Demo)</button>
+  </div>
+</div>
+
+<!-- Pricing Summary Sheet Modal -->
+<div id="costSummaryModal" class="modal-backdrop hidden">
+  <div class="modal-box" style="max-width:500px; text-align:left;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <h2 style="font-size:1.2rem; margin:0;">💳 Confirmed Trip Cost Breakdown (2 Adults)</h2>
+      <button class="close-btn" onclick="document.getElementById('costSummaryModal').classList.add('hidden')">✕</button>
+    </div>
+    <p style="margin-bottom:8px; font-size:0.82rem;">CityPASS Order <strong>#7511740</strong> &bull; Vouchers: <code>LCF0F12U402EJD</code> &amp; <code>CCF0F12U402EP1</code></p>
+    <table class="cost-table">
+      <thead>
+        <tr><th>Item</th><th>Status</th><th style="text-align:right;">Paid</th><th style="text-align:right;">Retail</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>2 Adult Chicago CityPASS</td><td>Purchased</td><td style="text-align:right;">$288.00</td><td style="text-align:right;">$447.80</td></tr>
+        <tr><td>&bull; Shedd Aquarium + 4-D (Dec 27, 11:00 AM)</td><td>Included</td><td style="text-align:right;">$0.00</td><td style="text-align:right;">~$91.90</td></tr>
+        <tr><td>&bull; Griffin MSI + Motion Sim (Dec 27, 3:00 PM)</td><td>Included</td><td style="text-align:right;">$0.00</td><td style="text-align:right;">$67.90</td></tr>
+        <tr><td>&bull; Shoreline Cruise (Dec 28, 12:00 PM)</td><td>Included</td><td style="text-align:right;">$0.00</td><td style="text-align:right;">$92.00</td></tr>
+        <tr><td>&bull; Art Institute Fast Pass (Dec 28, PM)</td><td>Included</td><td style="text-align:right;">$0.00</td><td style="text-align:right;">$80.00</td></tr>
+        <tr><td>&bull; Skydeck Expedited Entry (Dec 29, 11:00 AM)</td><td>Included</td><td style="text-align:right;">$0.00</td><td style="text-align:right;">$116.00</td></tr>
+        <tr><td>Griffin MSI Flight Simulators (Dec 27, 4:40 PM)</td><td>Paid Add-On</td><td style="text-align:right;">$20.00</td><td style="text-align:right;">$20.00</td></tr>
+        <tr><td>Obama Presidential Center (Dec 29, ~2:00 PM)</td><td>Separate Ticket</td><td style="text-align:right;">$60.00</td><td style="text-align:right;">$60.00</td></tr>
+        <tr><th>Total Attractions &amp; Add-Ons</th><th>Net Saved: ~$159.80</th><th style="text-align:right; color:var(--green);">$368.00</th><th style="text-align:right;">$527.80</th></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Top Navigation Header -->
+<header>
+  <div class="brand">
+    <h1>✈ Chicago 2026</h1>
+    <span class="dates">Dec 26–30</span>
+    <span class="meta">2 Adults &bull; Sable at Navy Pier <span id="totalCostHeader"></span></span>
+  </div>
+  <div class="header-controls">
+    <button id="priceToggleBtn" class="pill" onclick="handlePriceButton()">🔒 Prices</button>
+    <button id="soundBtn" class="pill" onclick="toggleSound()">🔇 Audio</button>
+    <button id="themeBtn" class="pill" onclick="toggleTheme()">🌙 Dark</button>
+  </div>
+</header>
+
+<!-- Workspace -->
+<div class="workspace">
+  <!-- Left Drawer -->
+  <aside id="sidebar" class="sidebar">
+    <div class="day-tabs" id="dayTabs"></div>
+    <div class="day-banner" id="dayBanner"></div>
+    <div class="stops-list" id="stopsList"></div>
+  </aside>
+
+  <!-- Real Interactive Map Stage -->
+  <div class="map-stage" id="mapStage">
+    <div class="floating-top-left">
+      <button class="pill" onclick="toggleSidebar()">▸ Journey Stops</button>
+      <button class="pill" onclick="prevStop()">▲</button>
+      <button class="pill" onclick="nextStop()">▼</button>
+    </div>
+
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="map.zoomIn()">+</button>
+      <button class="zoom-btn" onclick="map.zoomOut()">−</button>
+      <button class="zoom-btn" style="font-size:0.85rem;" onclick="fitAllStops()">⌂</button>
+    </div>
+
+    <div id="map"></div>
+
+    <!-- Selected Stop Detail Card -->
+    <div id="detailCard" class="detail-card hidden">
+      <div class="detail-header">
+        <div>
+          <span id="detailBadge" class="stop-badge">Day 1</span>
+          <h3 id="detailTitle" style="margin-top:4px;">Stop Title</h3>
+        </div>
+        <button class="close-btn" onclick="hideDetail()">✕</button>
+      </div>
+      <div class="detail-meta" id="detailMeta">Time &bull; Address</div>
+      <div class="detail-desc" id="detailDesc">Description</div>
+      <div class="detail-footer">
+        <span id="detailCost" style="font-weight:700; color:var(--green);">Included</span>
+        <button class="pill active" onclick="nextStop()">✈ Continue Trip →</button>
+      </div>
+    </div>
+
+    <!-- Bottom Playback Controls -->
+    <div class="playback-bar">
+      <button id="playBtn" class="pill active" onclick="togglePlay()">▶ Animate Trip</button>
+      <button class="speed-btn active" data-speed="1" onclick="setSpeed(1)">1×</button>
+      <button class="speed-btn" data-speed="2" onclick="setSpeed(2)">2×</button>
+      <button class="speed-btn" data-speed="4" onclick="setSpeed(4)">4×</button>
+      <span id="progressLabel" style="font-size:0.76rem; color:var(--muted); margin-left:4px;">Stop 1 of 15</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const STOPS = [
+  // Day 1 - Sat Dec 26
+  {
+    id: 0, day: 1, dayLabel: "Day 1 · Sat, Dec 26", weather: "~4°C / -3°C · Partly sunny, late snow chance",
+    title: "Sable at Navy Pier Chicago",
+    time: "5:00 PM Arrival & Check-in",
+    address: "900 E Grand Ave (East End Circle Drive)",
+    badge: "Home Base", confirmed: false,
+    lat: 41.8919, lng: -87.6051,
+    costText: "4 Nights Lodging Base",
+    desc: "Arrive at O'Hare/Midway around 5:00 PM. Set rideshare pickup/drop-off directly to the Sable Hotel Circle Drive at the east end of Navy Pier to bypass main-entrance holiday traffic."
+  },
+  {
+    id: 1, day: 1, dayLabel: "Day 1 · Sat, Dec 26", weather: "~4°C / -3°C · Partly sunny, late snow chance",
+    title: "Chef Art Smith's Reunion",
+    time: "7:30 PM – 9:00 PM Dinner",
+    address: "600 E Grand Ave (Navy Pier)",
+    badge: "Dinner", confirmed: false,
+    lat: 41.8917, lng: -87.6085,
+    costText: "~$30–$55 / person",
+    desc: "Zero-commute Southern comfort arrival dinner via a 5-minute covered walk down Navy Pier (open until 10:00 PM). Alternative: Robert's Pizza in Streeterville (465 N McClurg Ct)."
+  },
+
+  // Day 2 - Sun Dec 27
+  {
+    id: 2, day: 2, dayLabel: "Day 2 · Sun, Dec 27", weather: "~3°C / -3°C · Ice-to-snow (All-Indoor Day)",
+    title: "Shedd Aquarium + 4-D Experience",
+    time: "11:00 AM – 1:15 PM (Depart Hotel 10:30 AM)",
+    address: "1200 S DuSable Lake Shore Dr",
+    badge: "Confirmed · CityPASS", confirmed: true,
+    lat: 41.8676, lng: -87.6140,
+    costText: "Included in CityPASS (~$91.90 value)",
+    desc: "Take a 12-min rideshare straight south down DuSable Lake Shore Drive (avoiding 2:00 PM Blackhawks traffic 3 miles west). Tour Abbott Oceanarium, Wild Reef, and your included 4-D Theater Experience, then grab lunch inside."
+  },
+  {
+    id: 3, day: 2, dayLabel: "Day 2 · Sun, Dec 27", weather: "~3°C / -3°C · Ice-to-snow (All-Indoor Day)",
+    title: "Griffin Museum of Science & Industry",
+    time: "2:00 PM Anne Frank · 3:00 PM Motion · 4:40 PM Flight",
+    address: "5700 S DuSable Lake Shore Dr (Hyde Park)",
+    badge: "Confirmed · 3 Slots", confirmed: true,
+    lat: 41.7906, lng: -87.5831,
+    costText: "Entry & Motion Sim Included · +$20 Flight Sim",
+    desc: "Focused 3-hour indoor afternoon: 2:00 PM Anne Frank The Exhibition (free timed ticket), 3:00 PM 6-passenger Motion Simulators (CityPASS), Christmas Around the World & U-505, and 4:40 PM Interactive Flight Simulators ($20 for 2 riders)."
+  },
+  {
+    id: 4, day: 2, dayLabel: "Day 2 · Sun, Dec 27", weather: "~3°C / -3°C · Ice-to-snow (All-Indoor Day)",
+    title: "Virtue Restaurant (Hyde Park)",
+    time: "5:30 PM – 7:30 PM Dinner",
+    address: "1462 E 53rd St, Hyde Park",
+    badge: "Dinner", confirmed: false,
+    lat: 41.7996, lng: -87.5897,
+    costText: "~$45–$75 / person",
+    desc: "Acclaimed Southern cooking 10 minutes from Griffin MSI (reserve ahead; alternative: The Promontory at 5311 S Lake Park Ave), followed by one straight rideshare north up DuSable Lake Shore Drive back to Navy Pier."
+  },
+
+  // Day 3 - Mon Dec 28
+  {
+    id: 5, day: 3, dayLabel: "Day 3 · Mon, Dec 28", weather: "~5°C / -3°C · Icy mix early, clearing midday",
+    title: "Cloud Gate & Millennium Hall Lunch",
+    time: "10:45 AM – 11:40 AM (Depart Hotel 10:30 AM)",
+    address: "11 N Michigan Ave (Millennium Park)",
+    badge: "Sightseeing & Lunch", confirmed: false,
+    lat: 41.8827, lng: -87.6233,
+    costText: "~$20–$35 / person",
+    desc: "Depart Navy Pier at 10:30 AM via 7-min rideshare or CTA Bus #65. Snap photos at Cloud Gate ('The Bean') and warm up with an early lunch right underneath it at Millennium Hall before your noon cruise."
+  },
+  {
+    id: 6, day: 3, dayLabel: "Day 3 · Mon, Dec 28", weather: "~5°C / -3°C · Icy mix early, clearing midday",
+    title: "Shoreline Architecture River Cruise",
+    time: "12:00 PM – 1:00 PM (60-Min Winter Tour)",
+    address: "401 N Michigan Ave Bridge Dock",
+    badge: "Confirmed · CityPASS", confirmed: true,
+    lat: 41.8895, lng: -87.6242,
+    costText: "Included in CityPASS ($92.00 value)",
+    desc: "Confirmed 12:00 PM sailing during Monday's warmest midday window (~5°C). Weather backup: if river ice cancels sailings, swap to 360 CHICAGO 10 minutes north at 875 N Michigan Ave."
+  },
+  {
+    id: 7, day: 3, dayLabel: "Day 3 · Mon, Dec 28", weather: "~5°C / -3°C · Icy mix early, clearing midday",
+    title: "Art Institute of Chicago",
+    time: "1:15 PM – 5:00 PM (Fast Pass Entry)",
+    address: "111 S Michigan Ave",
+    badge: "Walk-Up · CityPASS", confirmed: true,
+    lat: 41.8796, lng: -87.6237,
+    costText: "Included in CityPASS ($80.00 value)",
+    desc: "Just a 10-minute walk south down Michigan Ave from the boat dock (open 11 AM–5 PM Monday; closed Tuesdays). Show your CityPASS QR codes at the Fast Pass desk to bypass general lines."
+  },
+  {
+    id: 8, day: 3, dayLabel: "Day 3 · Mon, Dec 28", weather: "~5°C / -3°C · Icy mix early, clearing midday",
+    title: "Alla Vita (Randolph Restaurant Row)",
+    time: "6:00 PM – 8:30 PM Dinner",
+    address: "564 W Randolph St, West Loop",
+    badge: "Dinner", confirmed: false,
+    lat: 41.8845, lng: -87.6425,
+    costText: "~$45–$70 / person",
+    desc: "Handmade pastas and wood-fired bread in the West Loop (book ahead; alternative: avec Restaurant one block west at 615 W Randolph St)."
+  },
+
+  // Day 4 - Tue Dec 29
+  {
+    id: 9, day: 4, dayLabel: "Day 4 · Tue, Dec 29", weather: "~4°C / -4°C · Dry & partly sunny",
+    title: "Skydeck Chicago (Willis Tower)",
+    time: "11:00 AM – 12:30 PM (Depart Hotel 10:30 AM)",
+    address: "233 S Wacker Dr (Jackson Blvd Entrance)",
+    badge: "Confirmed · CityPASS", confirmed: true,
+    lat: 41.8789, lng: -87.6359,
+    costText: "Included in CityPASS ($116.00 value)",
+    desc: "Confirmed 11:00 AM Expedited Entry on Tuesday's dry, partly sunny day for crisp 103rd-floor views across Chicago and step-out photos on The Ledge."
+  },
+  {
+    id: 10, day: 4, dayLabel: "Day 4 · Tue, Dec 29", weather: "~4°C / -4°C · Dry & partly sunny",
+    title: "South Branch Tavern & Grille",
+    time: "12:35 PM – 1:30 PM Lunch",
+    address: "100 S Wacker Dr (The Loop)",
+    badge: "Lunch", confirmed: false,
+    lat: 41.8805, lng: -87.6371,
+    costText: "~$20–$35 / person",
+    desc: "Riverside lunch of burgers, flatbreads, or catch of the week just a 5-minute walk east of Willis Tower before heading south to Jackson Park."
+  },
+  {
+    id: 11, day: 4, dayLabel: "Day 4 · Tue, Dec 29", weather: "~4°C / -4°C · Dry & partly sunny",
+    title: "The Obama Presidential Center",
+    time: "2:00 PM – 4:45 PM Afternoon Visit",
+    address: "6001 S Stony Island Ave (Jackson Park)",
+    badge: "Afternoon Highlight", confirmed: false,
+    lat: 41.7858, lng: -87.5861,
+    costText: "$60.00 ($30 × 2 separate ticket)",
+    desc: "15-min rideshare south down DuSable Lake Shore Drive. Tour the 4-level Museum (book 2:00 or 2:30 PM slot at obama.org/visit; last entry 3:15 PM, closes 5:00 PM), top-floor Sky Room, Forum Building, and 19.3-acre outdoor gardens."
+  },
+  {
+    id: 12, day: 4, dayLabel: "Day 4 · Tue, Dec 29", weather: "~4°C / -4°C · Dry & partly sunny",
+    title: "Girl & The Goat (Farewell Dinner)",
+    time: "6:30 PM – 8:30 PM Dinner",
+    address: "809 W Randolph St, West Loop",
+    badge: "Farewell Dinner", confirmed: false,
+    lat: 41.8841, lng: -87.6479,
+    costText: "~$65–$100+ / person",
+    desc: "Wood-fired globally inspired small plates (reserve early; ask driver to use Randolph St or Lake St to avoid 7:00 PM Blackhawks game traffic on Madison St). Hotel-close alternative: Volare Ristorante (201 E Grand Ave)."
+  },
+
+  // Day 5 - Wed Dec 30
+  {
+    id: 13, day: 5, dayLabel: "Day 5 · Wed, Dec 30", weather: "~3°C / -5°C · Cloudy, slight flurry chance",
+    title: "Beatrix Streeterville (Coffee & Breakfast)",
+    time: "8:30 AM – 10:15 AM",
+    address: "671 N St Clair St, Streeterville",
+    badge: "Breakfast", confirmed: false,
+    lat: 41.8944, lng: -87.6226,
+    costText: "~$18–$30 / person",
+    desc: "Relaxed final morning coffee and pastries/breakfast in Streeterville before packing up at Sable at Navy Pier."
+  },
+  {
+    id: 14, day: 5, dayLabel: "Day 5 · Wed, Dec 30", weather: "~3°C / -5°C · Cloudy, slight flurry chance",
+    title: "Airport Departure (2:00 PM Flight)",
+    time: "Depart Navy Pier 11:00 AM – 11:15 AM",
+    address: "Sable at Navy Pier → ORD / MDW",
+    badge: "Departure", confirmed: false,
+    lat: 41.8919, lng: -87.6051,
+    costText: "~$45–$65 Rideshare",
+    desc: "Depart Sable at Navy Pier no later than 11:00–11:15 AM (~45–60 min drive to O'Hare; ~35–45 min to Midway) for your 2:00 PM flight home."
+  }
+];
+
+const DAY_COLORS = {
+  1: "#38bdf8",
+  2: "#34d399",
+  3: "#f59e0b",
+  4: "#a78bfa",
+  5: "#f472b6"
+};
+
+let currentStopIdx = 0;
+let selectedDay = "ALL";
+let pricesUnlocked = false;
+let soundEnabled = false;
+let isPlaying = false;
+let playSpeed = 1;
+let playTimer = null;
+
+let map;
+let tileLayer;
+let routePolylines = [];
+let pinMarkers = [];
+let travelerMarker;
+let unitedCenterZone;
+
+function init() {
+  initLeafletMap();
+  renderDayTabs();
+  renderStopsList();
+  renderMapOverlays();
+  selectStop(0, false);
+}
+
+function initLeafletMap() {
+  map = L.map("map", {
+    center: [41.855, -87.612],
+    zoom: 12,
+    zoomControl: false
+  });
+
+  // Standard OpenStreetMap tiles require ZERO API keys and automatically render in dark/light mode via CSS
+  tileLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19,
+    className: "osm-tiles"
+  }).addTo(map);
+
+  // Highlight United Center game-traffic avoidance zone
+  unitedCenterZone = L.circle([41.8807, -87.6742], {
+    radius: 650,
+    color: "#ef4444",
+    weight: 1.5,
+    dashArray: "5, 5",
+    fillColor: "#ef4444",
+    fillOpacity: 0.16
+  }).addTo(map).bindTooltip("United Center (Game Traffic Avoided)", { permanent: false });
+}
+
+function startJourney() {
+  document.getElementById("welcomeModal").classList.add("hidden");
+  playChime(523.25);
+  setTimeout(() => {
+    map.invalidateSize();
+    selectStop(0, true);
+  }, 120);
+}
+
+function renderDayTabs() {
+  const container = document.getElementById("dayTabs");
+  const tabs = [
+    { key: "ALL", label: "All (5d)" },
+    { key: 1, label: "Dec 26" },
+    { key: 2, label: "Dec 27" },
+    { key: 3, label: "Dec 28" },
+    { key: 4, label: "Dec 29" },
+    { key: 5, label: "Dec 30" }
+  ];
+  container.innerHTML = tabs.map(t =>
+    `<div class="day-tab ${selectedDay === t.key ? 'active' : ''}" onclick="filterDay(${typeof t.key === 'string' ? `'ALL'` : t.key})">${t.label}</div>`
+  ).join("");
+}
+
+function filterDay(dayKey) {
+  selectedDay = dayKey;
+  renderDayTabs();
+  renderStopsList();
+  renderMapOverlays();
+  const matching = getFilteredStops();
+  if (matching.length > 0) {
+    selectStop(matching[0].id, true);
+  }
+}
+
+function getFilteredStops() {
+  return selectedDay === "ALL" ? STOPS : STOPS.filter(s => s.day === selectedDay);
+}
+
+function renderStopsList() {
+  const list = document.getElementById("stopsList");
+  const banner = document.getElementById("dayBanner");
+  const stops = getFilteredStops();
+
+  if (selectedDay === "ALL") {
+    banner.innerHTML = `<strong>All 5 Days (Dec 26–30)</strong> &bull; 10:30 AM Daily Departures &bull; Celsius Forecast`;
+  } else {
+    banner.innerHTML = `<strong>${stops[0].dayLabel}</strong><br>${stops[0].weather}`;
+  }
+
+  list.innerHTML = stops.map(s => `
+    <div class="stop-card ${s.id === currentStopIdx ? 'active' : ''}" id="card-${s.id}" onclick="selectStop(${s.id}, true)">
+      <div class="stop-top">
+        <span class="stop-badge ${s.confirmed ? 'confirmed' : ''}">${s.badge}</span>
+        <span class="stop-time">${s.dayLabel.split('·')[1].trim()}</span>
+      </div>
+      <div class="stop-title">${s.id + 1}. ${s.title}</div>
+      <div class="stop-sub">${s.time}</div>
+    </div>
+  `).join("");
+}
+
+function renderMapOverlays() {
+  routePolylines.forEach(p => map.removeLayer(p));
+  pinMarkers.forEach(m => map.removeLayer(m));
+  routePolylines = [];
+  pinMarkers = [];
+
+  const stops = getFilteredStops();
+
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i];
+    const b = stops[i + 1];
+    const color = DAY_COLORS[b.day] || "#38bdf8";
+    const line = L.polyline([[a.lat, a.lng], [b.lat, b.lng]], {
+      color: color,
+      weight: 3.5,
+      opacity: 0.85,
+      dashArray: "7, 6"
+    }).addTo(map);
+    routePolylines.push(line);
+  }
+
+  stops.forEach(s => {
+    const isSelected = s.id === currentStopIdx;
+    const color = DAY_COLORS[s.day] || "#38bdf8";
+    const icon = L.divIcon({
+      className: "",
+      html: `<div class="pin-marker ${isSelected ? 'selected' : ''}" style="background:${color};">${s.id + 1}</div>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+    const marker = L.marker([s.lat, s.lng], { icon: icon })
+      .addTo(map)
+      .on("click", () => selectStop(s.id, true));
+    pinMarkers.push(marker);
+  });
+}
+
+function selectStop(idx, panMap) {
+  currentStopIdx = idx;
+  const stop = STOPS[idx];
+
+  document.querySelectorAll(".stop-card").forEach(el => el.classList.remove("active"));
+  const activeCard = document.getElementById(`card-${idx}`);
+  if (activeCard) {
+    activeCard.classList.add("active");
+    activeCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  renderMapOverlays();
+
+  // Move animated traveler marker
+  if (!travelerMarker) {
+    const planeIcon = L.divIcon({
+      className: "",
+      html: `<div class="plane-marker">🧭</div>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    });
+    travelerMarker = L.marker([stop.lat, stop.lng], { icon: planeIcon, zIndexOffset: 1000 }).addTo(map);
+  } else {
+    travelerMarker.setLatLng([stop.lat, stop.lng]);
+  }
+
+  // Update Detail Card
+  const card = document.getElementById("detailCard");
+  card.classList.remove("hidden");
+  const badge = document.getElementById("detailBadge");
+  badge.textContent = `${stop.dayLabel} · ${stop.badge}`;
+  badge.className = `stop-badge ${stop.confirmed ? 'confirmed' : ''}`;
+  document.getElementById("detailTitle").textContent = `${stop.id + 1}. ${stop.title}`;
+  document.getElementById("detailMeta").textContent = `${stop.time} • ${stop.address} • ${stop.weather.split('·')[0].trim()}`;
+  document.getElementById("detailDesc").textContent = stop.desc;
+  document.getElementById("detailCost").textContent = pricesUnlocked ? stop.costText : "🔒 Tap Prices to unlock cost";
+  document.getElementById("progressLabel").textContent = `Stop ${stop.id + 1} of ${STOPS.length}`;
+
+  if (panMap) {
+    map.flyTo([stop.lat, stop.lng], Math.max(map.getZoom(), 13), { duration: 0.85 });
+  }
+  playChime(440 + idx * 22);
+}
+
+function fitAllStops() {
+  const stops = getFilteredStops();
+  if (!stops.length) return;
+  const bounds = L.latLngBounds(stops.map(s => [s.lat, s.lng]));
+  map.fitBounds(bounds, { padding: [55, 55] });
+}
+
+function nextStop() {
+  const stops = getFilteredStops();
+  const pos = stops.findIndex(s => s.id === currentStopIdx);
+  const next = stops[(pos + 1) % stops.length];
+  selectStop(next.id, true);
+}
+
+function prevStop() {
+  const stops = getFilteredStops();
+  const pos = stops.findIndex(s => s.id === currentStopIdx);
+  const prev = stops[(pos - 1 + stops.length) % stops.length];
+  selectStop(prev.id, true);
+}
+
+function hideDetail() {
+  document.getElementById("detailCard").classList.add("hidden");
+}
+
+function toggleSidebar() {
+  document.getElementById("sidebar").classList.toggle("collapsed");
+  setTimeout(() => map.invalidateSize(), 260);
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("light");
+  const isLight = document.body.classList.contains("light");
+  document.getElementById("themeBtn").textContent = isLight ? "☀️ Light" : "🌙 Dark";
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById("soundBtn").textContent = soundEnabled ? "🔊 Audio" : "🔇 Audio";
+  if (soundEnabled) playChime(587.33);
+}
+
+function playChime(freq) {
+  if (!soundEnabled) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.19);
+  } catch (e) {}
+}
+
+// Playback Animation
+function togglePlay() {
+  isPlaying = !isPlaying;
+  const btn = document.getElementById("playBtn");
+  if (isPlaying) {
+    btn.textContent = "⏸ Pause";
+    scheduleNextStep();
+  } else {
+    btn.textContent = "▶ Animate Trip";
+    clearTimeout(playTimer);
+  }
+}
+
+function setSpeed(mult) {
+  playSpeed = mult;
+  document.querySelectorAll(".speed-btn").forEach(b => {
+    b.classList.toggle("active", Number(b.dataset.speed) === mult);
+  });
+  if (isPlaying) {
+    clearTimeout(playTimer);
+    scheduleNextStep();
+  }
+}
+
+function scheduleNextStep() {
+  if (!isPlaying) return;
+  const delay = Math.round(2500 / playSpeed);
+  playTimer = setTimeout(() => {
+    nextStop();
+    scheduleNextStep();
+  }, delay);
+}
+
+// Pricing Unlock
+function handlePriceButton() {
+  if (pricesUnlocked) {
+    document.getElementById("costSummaryModal").classList.remove("hidden");
+  } else {
+    document.getElementById("pricingModal").classList.remove("hidden");
+    document.getElementById("passInput").focus();
+  }
+}
+
+function closePricingModal() {
+  document.getElementById("pricingModal").classList.add("hidden");
+}
+
+function unlockPricing() {
+  const val = document.getElementById("passInput").value.trim();
+  if (val === "2026" || val.toLowerCase() === "chicago") {
+    pricesUnlocked = true;
+    closePricingModal();
+    document.getElementById("priceToggleBtn").textContent = "🔓 Costs ($368)";
+    document.getElementById("priceToggleBtn").classList.add("active");
+    document.getElementById("totalCostHeader").textContent = "• Total Paid: $368 (Saved ~$160)";
+    selectStop(currentStopIdx, false);
+    document.getElementById("costSummaryModal").classList.remove("hidden");
+  } else {
+    alert("Incorrect passcode. Try 2026 or click Quick Unlock.");
+  }
+}
+
+window.addEventListener("resize", () => { if (map) map.invalidateSize(); });
+init();
+</script>
+</body>
+</html>
