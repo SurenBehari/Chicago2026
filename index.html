@@ -228,7 +228,6 @@
     height: 100%;
     z-index: 1;
   }
-  /* Dark-mode CSS filter on free OpenStreetMap tiles (zero API keys needed) */
   body:not(.light) .osm-tiles {
     filter: invert(100%) hue-rotate(195deg) brightness(92%) contrast(94%) saturate(85%);
   }
@@ -440,6 +439,16 @@
     font-size: 2.2rem;
     box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
   }
+  .flight-pill {
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    margin-bottom: 16px;
+    text-align: left;
+    line-height: 1.5;
+  }
   .modal-input {
     width: 100%;
     padding: 10px 12px;
@@ -506,7 +515,11 @@
   <div class="modal-box">
     <div class="hero-badge">🏙️</div>
     <h2>✈ Chicago 2026</h2>
-    <p><strong>An Interactive Journey</strong><br>Dec 26–30, 2026 &bull; 2 Adults &bull; 15 Stops<br>Base: Sable at Navy Pier Chicago, Curio Collection by Hilton</p>
+    <p style="margin-bottom:10px;"><strong>An Interactive Journey</strong><br>Dec 26–30, 2026 &bull; 2 Adults &bull; 16 Stops<br>Base: Sable at Navy Pier Chicago, Curio Collection by Hilton</p>
+    <div class="flight-pill">
+      <div><strong>Outbound:</strong> UA2827 · Sat, Dec 26 · SFO 10:20 AM → ORD 4:55 PM</div>
+      <div><strong>Return:</strong> UA1811 · Wed, Dec 30 · ORD 2:05 PM → SFO 5:06 PM</div>
+    </div>
     <button class="btn-primary" onclick="startJourney()">✈ Start the Trip</button>
   </div>
 </div>
@@ -557,7 +570,7 @@
   <div class="brand">
     <h1>✈ Chicago 2026</h1>
     <span class="dates">Dec 26–30</span>
-    <span class="meta">2 Adults &bull; Sable at Navy Pier <span id="totalCostHeader"></span></span>
+    <span class="meta">SFO ↔ ORD (UA2827 / UA1811) &bull; Sable at Navy Pier <span id="totalCostHeader"></span></span>
   </div>
   <div class="header-controls">
     <button id="priceToggleBtn" class="pill" onclick="handlePriceButton()">🔒 Prices</button>
@@ -614,7 +627,7 @@
       <button class="speed-btn active" data-speed="1" onclick="setSpeed(1)">1×</button>
       <button class="speed-btn" data-speed="2" onclick="setSpeed(2)">2×</button>
       <button class="speed-btn" data-speed="4" onclick="setSpeed(4)">4×</button>
-      <span id="progressLabel" style="font-size:0.76rem; color:var(--muted); margin-left:4px;">Stop 1 of 15</span>
+      <span id="progressLabel" style="font-size:0.76rem; color:var(--muted); margin-left:4px;">Stop 1 of 16</span>
     </div>
   </div>
 </div>
@@ -624,16 +637,26 @@ const STOPS = [
   // Day 1 - Sat Dec 26
   {
     id: 0, day: 1, dayLabel: "Day 1 · Sat, Dec 26", weather: "~4°C / -3°C · Partly sunny, late snow chance",
+    title: "United Flight UA2827 · SFO → ORD",
+    time: "Departs SFO 10:20 AM → Lands ORD 4:55 PM",
+    address: "Chicago O'Hare International Airport (ORD)",
+    badge: "Confirmed Flight", confirmed: true,
+    lat: 41.9742, lng: -87.9073,
+    costText: "United Economy (S) · Flight 1 of 2",
+    desc: "Nonstop flight from San Francisco (SFO) landing at Chicago O'Hare (ORD) at 4:55 PM CST. Take a 40–55 min Uber/Lyft (or CTA Blue Line + Bus #65) east to Navy Pier."
+  },
+  {
+    id: 1, day: 1, dayLabel: "Day 1 · Sat, Dec 26", weather: "~4°C / -3°C · Partly sunny, late snow chance",
     title: "Sable at Navy Pier Chicago",
-    time: "5:00 PM Arrival & Check-in",
+    time: "6:00 PM Check-in & Lakefront Views",
     address: "900 E Grand Ave (East End Circle Drive)",
     badge: "Home Base", confirmed: false,
     lat: 41.8919, lng: -87.6051,
     costText: "4 Nights Lodging Base",
-    desc: "Arrive at O'Hare/Midway around 5:00 PM. Set rideshare pickup/drop-off directly to the Sable Hotel Circle Drive at the east end of Navy Pier to bypass main-entrance holiday traffic."
+    desc: "Set rideshare pickup/drop-off directly to the Sable Hotel Circle Drive at the east end of Navy Pier to bypass main-entrance holiday traffic."
   },
   {
-    id: 1, day: 1, dayLabel: "Day 1 · Sat, Dec 26", weather: "~4°C / -3°C · Partly sunny, late snow chance",
+    id: 2, day: 1, dayLabel: "Day 1 · Sat, Dec 26", weather: "~4°C / -3°C · Partly sunny, late snow chance",
     title: "Chef Art Smith's Reunion",
     time: "7:30 PM – 9:00 PM Dinner",
     address: "600 E Grand Ave (Navy Pier)",
@@ -645,7 +668,7 @@ const STOPS = [
 
   // Day 2 - Sun Dec 27
   {
-    id: 2, day: 2, dayLabel: "Day 2 · Sun, Dec 27", weather: "~3°C / -3°C · Ice-to-snow (All-Indoor Day)",
+    id: 3, day: 2, dayLabel: "Day 2 · Sun, Dec 27", weather: "~3°C / -3°C · Ice-to-snow (All-Indoor Day)",
     title: "Shedd Aquarium + 4-D Experience",
     time: "11:00 AM – 1:15 PM (Depart Hotel 10:30 AM)",
     address: "1200 S DuSable Lake Shore Dr",
@@ -655,7 +678,7 @@ const STOPS = [
     desc: "Take a 12-min rideshare straight south down DuSable Lake Shore Drive (avoiding 2:00 PM Blackhawks traffic 3 miles west). Tour Abbott Oceanarium, Wild Reef, and your included 4-D Theater Experience, then grab lunch inside."
   },
   {
-    id: 3, day: 2, dayLabel: "Day 2 · Sun, Dec 27", weather: "~3°C / -3°C · Ice-to-snow (All-Indoor Day)",
+    id: 4, day: 2, dayLabel: "Day 2 · Sun, Dec 27", weather: "~3°C / -3°C · Ice-to-snow (All-Indoor Day)",
     title: "Griffin Museum of Science & Industry",
     time: "2:00 PM Anne Frank · 3:00 PM Motion · 4:40 PM Flight",
     address: "5700 S DuSable Lake Shore Dr (Hyde Park)",
@@ -665,7 +688,7 @@ const STOPS = [
     desc: "Focused 3-hour indoor afternoon: 2:00 PM Anne Frank The Exhibition (free timed ticket), 3:00 PM 6-passenger Motion Simulators (CityPASS), Christmas Around the World & U-505, and 4:40 PM Interactive Flight Simulators ($20 for 2 riders)."
   },
   {
-    id: 4, day: 2, dayLabel: "Day 2 · Sun, Dec 27", weather: "~3°C / -3°C · Ice-to-snow (All-Indoor Day)",
+    id: 5, day: 2, dayLabel: "Day 2 · Sun, Dec 27", weather: "~3°C / -3°C · Ice-to-snow (All-Indoor Day)",
     title: "Virtue Restaurant (Hyde Park)",
     time: "5:30 PM – 7:30 PM Dinner",
     address: "1462 E 53rd St, Hyde Park",
@@ -677,7 +700,7 @@ const STOPS = [
 
   // Day 3 - Mon Dec 28
   {
-    id: 5, day: 3, dayLabel: "Day 3 · Mon, Dec 28", weather: "~5°C / -3°C · Icy mix early, clearing midday",
+    id: 6, day: 3, dayLabel: "Day 3 · Mon, Dec 28", weather: "~5°C / -3°C · Icy mix early, clearing midday",
     title: "Cloud Gate & Millennium Hall Lunch",
     time: "10:45 AM – 11:40 AM (Depart Hotel 10:30 AM)",
     address: "11 N Michigan Ave (Millennium Park)",
@@ -687,7 +710,7 @@ const STOPS = [
     desc: "Depart Navy Pier at 10:30 AM via 7-min rideshare or CTA Bus #65. Snap photos at Cloud Gate ('The Bean') and warm up with an early lunch right underneath it at Millennium Hall before your noon cruise."
   },
   {
-    id: 6, day: 3, dayLabel: "Day 3 · Mon, Dec 28", weather: "~5°C / -3°C · Icy mix early, clearing midday",
+    id: 7, day: 3, dayLabel: "Day 3 · Mon, Dec 28", weather: "~5°C / -3°C · Icy mix early, clearing midday",
     title: "Shoreline Architecture River Cruise",
     time: "12:00 PM – 1:00 PM (60-Min Winter Tour)",
     address: "401 N Michigan Ave Bridge Dock",
@@ -697,7 +720,7 @@ const STOPS = [
     desc: "Confirmed 12:00 PM sailing during Monday's warmest midday window (~5°C). Weather backup: if river ice cancels sailings, swap to 360 CHICAGO 10 minutes north at 875 N Michigan Ave."
   },
   {
-    id: 7, day: 3, dayLabel: "Day 3 · Mon, Dec 28", weather: "~5°C / -3°C · Icy mix early, clearing midday",
+    id: 8, day: 3, dayLabel: "Day 3 · Mon, Dec 28", weather: "~5°C / -3°C · Icy mix early, clearing midday",
     title: "Art Institute of Chicago",
     time: "1:15 PM – 5:00 PM (Fast Pass Entry)",
     address: "111 S Michigan Ave",
@@ -707,7 +730,7 @@ const STOPS = [
     desc: "Just a 10-minute walk south down Michigan Ave from the boat dock (open 11 AM–5 PM Monday; closed Tuesdays). Show your CityPASS QR codes at the Fast Pass desk to bypass general lines."
   },
   {
-    id: 8, day: 3, dayLabel: "Day 3 · Mon, Dec 28", weather: "~5°C / -3°C · Icy mix early, clearing midday",
+    id: 9, day: 3, dayLabel: "Day 3 · Mon, Dec 28", weather: "~5°C / -3°C · Icy mix early, clearing midday",
     title: "Alla Vita (Randolph Restaurant Row)",
     time: "6:00 PM – 8:30 PM Dinner",
     address: "564 W Randolph St, West Loop",
@@ -719,7 +742,7 @@ const STOPS = [
 
   // Day 4 - Tue Dec 29
   {
-    id: 9, day: 4, dayLabel: "Day 4 · Tue, Dec 29", weather: "~4°C / -4°C · Dry & partly sunny",
+    id: 10, day: 4, dayLabel: "Day 4 · Tue, Dec 29", weather: "~4°C / -4°C · Dry & partly sunny",
     title: "Skydeck Chicago (Willis Tower)",
     time: "11:00 AM – 12:30 PM (Depart Hotel 10:30 AM)",
     address: "233 S Wacker Dr (Jackson Blvd Entrance)",
@@ -729,7 +752,7 @@ const STOPS = [
     desc: "Confirmed 11:00 AM Expedited Entry on Tuesday's dry, partly sunny day for crisp 103rd-floor views across Chicago and step-out photos on The Ledge."
   },
   {
-    id: 10, day: 4, dayLabel: "Day 4 · Tue, Dec 29", weather: "~4°C / -4°C · Dry & partly sunny",
+    id: 11, day: 4, dayLabel: "Day 4 · Tue, Dec 29", weather: "~4°C / -4°C · Dry & partly sunny",
     title: "South Branch Tavern & Grille",
     time: "12:35 PM – 1:30 PM Lunch",
     address: "100 S Wacker Dr (The Loop)",
@@ -739,7 +762,7 @@ const STOPS = [
     desc: "Riverside lunch of burgers, flatbreads, or catch of the week just a 5-minute walk east of Willis Tower before heading south to Jackson Park."
   },
   {
-    id: 11, day: 4, dayLabel: "Day 4 · Tue, Dec 29", weather: "~4°C / -4°C · Dry & partly sunny",
+    id: 12, day: 4, dayLabel: "Day 4 · Tue, Dec 29", weather: "~4°C / -4°C · Dry & partly sunny",
     title: "The Obama Presidential Center",
     time: "2:00 PM – 4:45 PM Afternoon Visit",
     address: "6001 S Stony Island Ave (Jackson Park)",
@@ -749,7 +772,7 @@ const STOPS = [
     desc: "15-min rideshare south down DuSable Lake Shore Drive. Tour the 4-level Museum (book 2:00 or 2:30 PM slot at obama.org/visit; last entry 3:15 PM, closes 5:00 PM), top-floor Sky Room, Forum Building, and 19.3-acre outdoor gardens."
   },
   {
-    id: 12, day: 4, dayLabel: "Day 4 · Tue, Dec 29", weather: "~4°C / -4°C · Dry & partly sunny",
+    id: 13, day: 4, dayLabel: "Day 4 · Tue, Dec 29", weather: "~4°C / -4°C · Dry & partly sunny",
     title: "Girl & The Goat (Farewell Dinner)",
     time: "6:30 PM – 8:30 PM Dinner",
     address: "809 W Randolph St, West Loop",
@@ -761,7 +784,7 @@ const STOPS = [
 
   // Day 5 - Wed Dec 30
   {
-    id: 13, day: 5, dayLabel: "Day 5 · Wed, Dec 30", weather: "~3°C / -5°C · Cloudy, slight flurry chance",
+    id: 14, day: 5, dayLabel: "Day 5 · Wed, Dec 30", weather: "~3°C / -5°C · Cloudy, slight flurry chance",
     title: "Beatrix Streeterville (Coffee & Breakfast)",
     time: "8:30 AM – 10:15 AM",
     address: "671 N St Clair St, Streeterville",
@@ -771,14 +794,14 @@ const STOPS = [
     desc: "Relaxed final morning coffee and pastries/breakfast in Streeterville before packing up at Sable at Navy Pier."
   },
   {
-    id: 14, day: 5, dayLabel: "Day 5 · Wed, Dec 30", weather: "~3°C / -5°C · Cloudy, slight flurry chance",
-    title: "Airport Departure (2:00 PM Flight)",
-    time: "Depart Navy Pier 11:00 AM – 11:15 AM",
-    address: "Sable at Navy Pier → ORD / MDW",
-    badge: "Departure", confirmed: false,
-    lat: 41.8919, lng: -87.6051,
-    costText: "~$45–$65 Rideshare",
-    desc: "Depart Sable at Navy Pier no later than 11:00–11:15 AM (~45–60 min drive to O'Hare; ~35–45 min to Midway) for your 2:00 PM flight home."
+    id: 15, day: 5, dayLabel: "Day 5 · Wed, Dec 30", weather: "~3°C / -5°C · Cloudy, slight flurry chance",
+    title: "United Flight UA1811 · ORD → SFO",
+    time: "Depart Hotel 11:00 AM · Flight 2:05 PM → 5:06 PM",
+    address: "Chicago O'Hare International Airport (ORD)",
+    badge: "Confirmed Return Flight", confirmed: true,
+    lat: 41.9742, lng: -87.9073,
+    costText: "United Economy (S) · Flight 2 of 2",
+    desc: "Depart Sable at Navy Pier no later than 11:00–11:15 AM (~45–60 min drive to O'Hare) for United Flight UA1811 departing ORD at 2:05 PM CST and landing back in San Francisco (SFO) at 5:06 PM PST."
   }
 ];
 
@@ -815,12 +838,11 @@ function init() {
 
 function initLeafletMap() {
   map = L.map("map", {
-    center: [41.855, -87.612],
-    zoom: 12,
+    center: [41.865, -87.635],
+    zoom: 11,
     zoomControl: false
   });
 
-  // Standard OpenStreetMap tiles require ZERO API keys and automatically render in dark/light mode via CSS
   tileLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     maxZoom: 19,
@@ -883,7 +905,7 @@ function renderStopsList() {
   const stops = getFilteredStops();
 
   if (selectedDay === "ALL") {
-    banner.innerHTML = `<strong>All 5 Days (Dec 26–30)</strong> &bull; 10:30 AM Daily Departures &bull; Celsius Forecast`;
+    banner.innerHTML = `<strong>All 5 Days (Dec 26–30)</strong> &bull; UA2827 / UA1811 &bull; Celsius Forecast`;
   } else {
     banner.innerHTML = `<strong>${stops[0].dayLabel}</strong><br>${stops[0].weather}`;
   }
@@ -950,17 +972,24 @@ function selectStop(idx, panMap) {
 
   renderMapOverlays();
 
-  // Move animated traveler marker
+  const isFlight = stop.id === 0 || stop.id === 15;
+  const markerHtml = `<div class="plane-marker">${isFlight ? '✈️' : '🧭'}</div>`;
   if (!travelerMarker) {
     const planeIcon = L.divIcon({
       className: "",
-      html: `<div class="plane-marker">🧭</div>`,
+      html: markerHtml,
       iconSize: [26, 26],
       iconAnchor: [13, 13]
     });
     travelerMarker = L.marker([stop.lat, stop.lng], { icon: planeIcon, zIndexOffset: 1000 }).addTo(map);
   } else {
     travelerMarker.setLatLng([stop.lat, stop.lng]);
+    travelerMarker.setIcon(L.divIcon({
+      className: "",
+      html: markerHtml,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    }));
   }
 
   // Update Detail Card
@@ -976,9 +1005,10 @@ function selectStop(idx, panMap) {
   document.getElementById("progressLabel").textContent = `Stop ${stop.id + 1} of ${STOPS.length}`;
 
   if (panMap) {
-    map.flyTo([stop.lat, stop.lng], Math.max(map.getZoom(), 13), { duration: 0.85 });
+    const targetZoom = isFlight ? 11 : Math.max(map.getZoom(), 13);
+    map.flyTo([stop.lat, stop.lng], targetZoom, { duration: 0.85 });
   }
-  playChime(440 + idx * 22);
+  playChime(440 + idx * 20);
 }
 
 function fitAllStops() {
