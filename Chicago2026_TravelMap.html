@@ -2281,17 +2281,16 @@ function playSound(mode) {
   currentSound = { mode, nodes };
 }
 
-// ── Per-stop blues & jazz music ─────────────────────────────────────────────────
-// Each stay gets a distinct musical character
-
+// ── Per-stop Chicago music: blues, jazz and soul ─────────────────────────
+// Every stop gets a different groove, key and lead instrument.
 const stayMusicProfiles = {
-  2: { scale:[196.0, 233.08, 261.63, 277.18, 293.66, 349.23, 392.0, 466.16], melody:[0, 2, 3, 4, 3, 2, 0, 2, 5, 4, 3, 2, 0, 1, 2, 3, 4, 5, 4, 3, 2, 0, 2, 3, 2, 0], tempo:0.4, charStyle:'guitar', chordRoot:196.0 },
-  3: { scale:[261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25], melody:[0, 2, 4, 5, 4, 2, 1, 0, 2, 4, 6, 5, 4, 2, 4, 3, 2, 0], tempo:0.46, charStyle:'flute', chordRoot:261.63 },
-  4: { scale:[220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33], melody:[0, 2, 4, 5, 6, 5, 4, 2, 1, 0, 2, 4, 5, 4, 2, 0, 3, 4, 2, 0], tempo:0.3, charStyle:'charango', chordRoot:220.0 },
-  5: { scale:[196.0, 233.08, 261.63, 277.18, 293.66, 349.23, 392.0, 466.16], melody:[0, 3, 4, 5, 4, 3, 0, 2, 3, 4, 6, 5, 4, 3, 2, 0, 2, 3, 0], tempo:0.36, charStyle:'guitar', chordRoot:196.0 },
-  6: { scale:[293.66, 349.23, 392.0, 440.0, 523.25, 587.33, 698.46, 784.0], melody:[0, 2, 4, 3, 2, 4, 5, 4, 3, 2, 0, 1, 2, 4, 6, 5, 4, 2, 0], tempo:0.44, charStyle:'flute', chordRoot:293.66 },
-  7: { scale:[220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33], melody:[0, 2, 3, 5, 4, 2, 0, 3, 5, 6, 5, 3, 2, 0, 2, 4, 5, 4, 2, 0], tempo:0.32, charStyle:'guitar', chordRoot:220.0 },
-  8: { scale:[246.94, 293.66, 329.63, 369.99, 440.0, 493.88, 554.37, 659.25], melody:[0, 2, 4, 5, 4, 2, 0, 1, 2, 4, 6, 5, 4, 3, 2, 0, 1, 0], tempo:0.42, charStyle:'flute', chordRoot:246.94 },
+  2:  { kind:'jazz',  lead:'piano',     key:233.08, bpm:84,  melody:[0,2,3,4,3,2,0,1,2,4,5,4,3,2,1,0] }, // hotel: late-night lounge
+  3:  { kind:'jazz',  lead:'sax',       key:196.00, bpm:72,  melody:[4,3,2,0,2,3,4,5,4,3,2,3,0,1,2,0] }, // Shedd: slow cool ballad
+  4:  { kind:'jazz',  lead:'piano',     key:261.63, bpm:128, melody:[0,2,4,5,4,2,3,4,5,6,5,4,2,3,1,0] }, // Griffin: upbeat swing
+  5:  { kind:'blues', lead:'harmonica', key:220.00, bpm:96,  melody:[0,1,2,3,2,1,0,4,3,2,1,0,2,3,4,5] }, // river cruise: Chicago shuffle
+  6:  { kind:'jazz',  lead:'sax',       key:246.94, bpm:100, melody:[2,4,5,4,2,0,1,2,3,5,4,3,2,0,2,1] }, // Art Institute: cool jazz
+  7:  { kind:'blues', lead:'guitar',    key:164.81, bpm:70,  melody:[0,2,3,4,5,4,3,2,0,1,3,4,3,2,1,0] }, // Skydeck: slow electric blues
+  8:  { kind:'soul',  lead:'piano',     key:261.63, bpm:66,  melody:[0,2,4,5,4,2,0,2,4,6,5,4,2,0,1,0] }, // Obama Center: gospel-soul
 };
 
 function playStayMusic(stopId) {
@@ -2299,108 +2298,154 @@ function playStayMusic(stopId) {
   stopCurrentSound();
   const ctx = getAudioCtx();
   const nodes = [];
-
   const master = ctx.createGain();
   master.gain.setValueAtTime(0, ctx.currentTime);
-  master.gain.linearRampToValueAtTime(0.20, ctx.currentTime + 0.8);
+  master.gain.linearRampToValueAtTime(0.22, ctx.currentTime + 0.8);
   master.connect(ctx.destination);
   nodes.push(master);
-
-  // Reverb
-  const rev = makeReverb(ctx, 2.0, 2.2);
-  const revG = ctx.createGain(); revG.gain.value = 0.35;
+  const rev = makeReverb(ctx, 1.6, 2.4);
+  const revG = ctx.createGain(); revG.gain.value = 0.25;
   rev.connect(revG); revG.connect(master);
   nodes.push(rev, revG);
 
-  // Get profile (fallback to generic pentatonic)
-  const prof = stayMusicProfiles[stopId] || {
-    scale: [293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 784.00],
-    melody: [0,2,4,3,2,0,2,4,5,4,2,0,1,2,4,5,4,3,2,0],
-    tempo: 0.38, charStyle: 'flute', chordRoot: 293.66,
-  };
+  const prof = stayMusicProfiles[stopId] || { kind:'blues', lead:'guitar', key:220, bpm:90, melody:[0,2,3,4,3,2,0,1] };
+  const { kind, lead, key, bpm, melody } = prof;
+  const beat = 60 / bpm;
+  const sw = kind === 'soul' ? 0.5 : 0.667;          // swing ratio (soul = straight)
+  const bluesScale = [0, 3, 5, 6, 7, 10, 12, 15];     // blues scale, semitones
+  const f = (semi, oct) => key * Math.pow(2, semi / 12) * (oct || 1);
+  const prog = [0,0,0,0,5,5,0,0,7,5,0,7];             // 12-bar blues (semitones from key)
+  const t0 = ctx.currentTime + 0.3;
+  const barLen = beat * 4;
 
-  const { scale, melody, tempo, charStyle, chordRoot } = prof;
+  // shared noise buffer for brushes / hats
+  const nbuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.25), ctx.sampleRate);
+  const nd = nbuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
 
-  function scheduleNote(freq, startTime, dur, style) {
-    if (style === 'flute') {
-      // Triangle wave + vibrato = quena-like
-      const osc = ctx.createOscillator(); osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, startTime);
-      const vib = ctx.createOscillator(); vib.frequency.value = 5.8; vib.type = 'sine';
-      const vibG = ctx.createGain(); vibG.gain.value = freq * 0.013;
-      vib.connect(vibG); vibG.connect(osc.frequency);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0, startTime);
-      g.gain.linearRampToValueAtTime(0.65, startTime + 0.05);
-      g.gain.setValueAtTime(0.55, startTime + dur - 0.07);
-      g.gain.linearRampToValueAtTime(0, startTime + dur);
-      osc.connect(g); g.connect(master); g.connect(rev);
-      osc.start(startTime); osc.stop(startTime + dur);
-      vib.start(startTime); vib.stop(startTime + dur);
-      nodes.push(osc, g, vib, vibG);
-    } else if (style === 'charango') {
-      // Plucked: sawtooth with fast decay — arpeggiated
-      [1, 1.5, 2].forEach((harmonic, hi) => {
-        const t0 = startTime + hi * 0.012;
-        const osc = ctx.createOscillator(); osc.type = 'sawtooth';
-        osc.frequency.value = freq * harmonic;
-        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = freq * 3;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(hi === 0 ? 0.35 : 0.12, t0);
-        g.gain.exponentialRampToValueAtTime(0.001, t0 + dur * 0.7);
-        osc.connect(lp); lp.connect(g); g.connect(master); g.connect(rev);
-        osc.start(t0); osc.stop(t0 + dur);
-        nodes.push(osc, lp, g);
-      });
-    } else {
-      // Guitar: nylon string feel — sine + slight 2nd harmonic
-      const osc = ctx.createOscillator(); osc.type = 'sine';
-      osc.frequency.value = freq;
-      const osc2 = ctx.createOscillator(); osc2.type = 'triangle';
-      osc2.frequency.value = freq * 2;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.5, startTime);
-      g.gain.exponentialRampToValueAtTime(0.001, startTime + dur * 0.85);
-      const g2 = ctx.createGain(); g2.gain.value = 0.12;
-      osc.connect(g); osc2.connect(g2); g2.connect(g);
-      g.connect(master); g.connect(rev);
-      osc.start(startTime); osc.stop(startTime + dur);
-      osc2.start(startTime); osc2.stop(startTime + dur);
-      nodes.push(osc, osc2, g, g2);
+  function tick(t, vol, hp, len) {
+    const s = ctx.createBufferSource(); s.buffer = nbuf;
+    const flt = ctx.createBiquadFilter(); flt.type = 'highpass'; flt.frequency.value = hp;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len);
+    s.connect(flt); flt.connect(g); g.connect(master);
+    s.start(t); s.stop(t + len + 0.02); nodes.push(s, flt, g);
+  }
+  function thump(t, vol) {              // soft kick
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.22); nodes.push(o, g);
+  }
+  function bassNote(freq, t, dur) {     // upright bass: sine + soft triangle, plucked
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = freq;
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 2;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0, t);
+    g.gain.linearRampToValueAtTime(0.42, t + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    const g2 = ctx.createGain(); g2.gain.value = 0.25;
+    o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.02); o2.start(t); o2.stop(t + dur + 0.02); nodes.push(o, o2, lp, g, g2);
+  }
+  function pianoNote(freq, t, dur, vol) {
+    [[1, 1], [2, 0.35], [3, 0.12], [4, 0.05]].forEach(([h, a]) => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq * h;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol * a, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g); g.connect(master); g.connect(rev);
+      o.start(t); o.stop(t + dur + 0.02); nodes.push(o, g);
+    });
+  }
+  function organNote(freq, t, dur, vol) {  // soul pad: drawbar organ
+    [1, 2, 3, 4].forEach((h, i) => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq * h;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol / (i + 1.5), t + 0.05);
+      g.gain.setValueAtTime(vol / (i + 1.5), t + dur - 0.1);
+      g.gain.linearRampToValueAtTime(0, t + dur);
+      o.connect(g); g.connect(master); g.connect(rev); o.start(t); o.stop(t + dur + 0.02); nodes.push(o, g);
+    });
+  }
+  function leadNote(freq, t, dur) {
+    const g = ctx.createGain();
+    const vib = ctx.createOscillator(); vib.frequency.value = lead === 'sax' ? 5.2 : 5.6;
+    const vg = ctx.createGain(); vg.gain.value = freq * (lead === 'guitar' ? 0.006 : 0.011);
+    if (lead === 'piano') { pianoNote(freq * 2, t, dur * 1.6, 0.34); return; }
+    const o = ctx.createOscillator(); const flt = ctx.createBiquadFilter();
+    if (lead === 'guitar') {          // overdriven electric, bendy attack
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(freq * 0.94, t); o.frequency.linearRampToValueAtTime(freq, t + 0.07);
+      flt.type = 'lowpass'; flt.frequency.value = 2100;
+      const sh = ctx.createWaveShaper(); const c = new Float32Array(256);
+      for (let i = 0; i < 256; i++) { const x = i / 128 - 1; c[i] = Math.tanh(2.6 * x); } sh.curve = c;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur * 1.3);
+      o.connect(sh); sh.connect(flt); nodes.push(sh);
+    } else if (lead === 'harmonica') { // reedy, tremolo
+      o.type = 'square'; o.frequency.value = freq;
+      flt.type = 'bandpass'; flt.frequency.value = 1700; flt.Q.value = 0.9;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2, t + 0.04);
+      g.gain.setValueAtTime(0.17, t + dur * 0.8); g.gain.linearRampToValueAtTime(0, t + dur);
+      o.connect(flt);
+    } else {                           // sax: breathy sawtooth
+      o.type = 'sawtooth'; o.frequency.value = freq;
+      flt.type = 'bandpass'; flt.frequency.value = 1100; flt.Q.value = 0.8;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.28, t + 0.06);
+      g.gain.setValueAtTime(0.22, t + dur * 0.75); g.gain.linearRampToValueAtTime(0, t + dur);
+      o.connect(flt);
+    }
+    vib.connect(vg); vg.connect(o.frequency);
+    flt.connect(g); g.connect(master); g.connect(rev);
+    o.start(t); o.stop(t + dur * 1.35 + 0.05); vib.start(t); vib.stop(t + dur * 1.35 + 0.05);
+    nodes.push(o, flt, g, vib, vg);
+  }
+
+  const CHORUSES = Math.max(1, Math.ceil(50 / (48 * beat)));   // about 50 s of music, kept light for phones
+  let mi = 0;
+  for (let c = 0; c < CHORUSES; c++) {
+    for (let bar = 0; bar < 12; bar++) {
+      const root = prog[bar];
+      const bt = t0 + (c * 12 + bar) * barLen;
+      const tones = [0, 4, 7, 10].map(s => root + s);
+      // walking bass
+      const walk = [0, 4, 7, bar % 2 ? 9 : 5];
+      for (let b = 0; b < 4; b++) {
+        const fq = f(root + walk[b], kind === 'soul' ? 0.25 : 0.25);
+        bassNote(fq < 40 ? fq * 2 : fq, bt + b * beat, beat * 0.9);
+      }
+      // drums: brushes / ride with swing, soft kick on 1 & 3
+      for (let b = 0; b < 4; b++) {
+        const tb = bt + b * beat;
+        tick(tb, 0.05, 6500, 0.12);
+        if (kind !== 'soul') tick(tb + beat * sw, 0.03, 6500, 0.09);
+        else tick(tb + beat * 0.5, 0.03, 6500, 0.09);
+        if (b % 2 === 1) tick(tb, 0.05, 1800, 0.14);   // brush snare on 2 & 4
+        if (b % 2 === 0) thump(tb, 0.10);
+      }
+      // comping
+      if (kind === 'soul') {
+        tones.slice(0, 3).forEach(s => organNote(f(s, 1), bt, barLen * 0.98, 0.07));
+        if (bar % 2 === 0) [0, 4, 7, 12].forEach(s => pianoNote(f(root + s, 2), bt + beat * 2, beat * 1.6, 0.07));
+      } else if (kind === 'jazz') {
+        const voic = [4, 10, 14, 19].map(s => root + s);   // 3rd, b7, 9th, 5th
+        [beat * 1.0 + beat * sw, beat * 3.0].forEach(off => voic.forEach(s => pianoNote(f(s, 1), bt + off, beat * 0.8, 0.075)));
+      } else {
+        [1, 3].forEach(b => tones.slice(1).forEach(s => pianoNote(f(s, 1), bt + b * beat + beat * sw, beat * 0.5, 0.05)));
+      }
+      // lead: call-and-response, plays every bar except each fourth
+      if (bar % 4 !== 3) {
+        const per = [0, 0.5, 1, 1.5, 2.5];     // swing positions in beats
+        const n = lead === 'sax' || lead === 'harmonica' ? 4 : 5;
+        for (let k = 0; k < n; k++) {
+          const pos = per[k]; const swung = (pos % 1 === 0.5) ? Math.floor(pos) + sw : pos;
+          const sd = bluesScale[Math.min(melody[mi % melody.length], bluesScale.length - 1)];
+          mi++;
+          const dur = beat * (k === n - 1 ? 1.4 : 0.55);
+          leadNote(f(sd, lead === 'guitar' ? 2 : 4), bt + beat * (kind === 'soul' ? pos : swung) + (bar % 2 ? beat * 2 : 0), dur);
+        }
+      }
     }
   }
-
-  // Melody (2 passes)
-  let t = ctx.currentTime + 0.3;
-  for (let pass = 0; pass < 2; pass++) {
-    melody.forEach(idx => {
-      const freq = scale[Math.min(idx, scale.length - 1)];
-      scheduleNote(freq, t, tempo * 0.88, charStyle);
-      t += tempo;
-    });
-    t += tempo * 2;
-  }
-
-  // Rhythmic chord background (style-specific)
-  const bassFreqs = [chordRoot, chordRoot * 1.25, chordRoot * 1.5, chordRoot * 2];
-  const chordStyle = charStyle === 'guitar' ? 0.55 : charStyle === 'charango' ? 0.45 : 0.65;
-  const totalBeats = Math.floor((t - ctx.currentTime) / chordStyle) + 2;
-  for (let b = 0; b < totalBeats; b++) {
-    const bt = ctx.currentTime + 0.1 + b * chordStyle;
-    bassFreqs.forEach((freq, fi) => {
-      const nt = bt + fi * 0.025;
-      const bo = ctx.createOscillator(); bo.type = charStyle === 'flute' ? 'sine' : 'sawtooth';
-      bo.frequency.value = freq;
-      const blp = ctx.createBiquadFilter(); blp.type = 'lowpass'; blp.frequency.value = freq * 2.5;
-      const bg = ctx.createGain();
-      bg.gain.setValueAtTime(fi === 0 ? 0.18 : 0.07, nt);
-      bg.gain.exponentialRampToValueAtTime(0.001, nt + chordStyle * 0.7);
-      bo.connect(blp); blp.connect(bg); bg.connect(master);
-      bo.start(nt); bo.stop(nt + chordStyle * 0.72);
-      nodes.push(bo, blp, bg);
-    });
-  }
-
   currentSound = { mode: 'stay', nodes };
 }
 
