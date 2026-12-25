@@ -1878,7 +1878,7 @@ function buildDetail(stop) {
     const dots = ps.photos.map((_, di) =>
       `<div class="photo-dot ${di===idx?'active':''}" id="${pid}-dot-${di}"></div>`).join('');
     html += `<div class="hotel-photo-wrap">
-      <img class="hotel-photo" id="${pid}-img" src="${ps.photos[idx]}" alt="${ps.label}"
+      <img class="hotel-photo" id="${pid}-img" src="${ps.photos[idx]}" referrerpolicy="no-referrer" decoding="async" alt="${ps.label}"
            onerror="this.onerror=null;this.src=this.dataset.fallback||'${ps.photos[0]}'"
            data-fallback="${ps.photos[0]}">
       <div class="hotel-photo-overlay"></div>
@@ -1998,14 +1998,30 @@ function changePhoto(stopId, dir) {
       : null;
   if (!photos) return;
   if (photoIndices[stopId]===undefined) photoIndices[stopId]=0;
-  photoIndices[stopId] = (photoIndices[stopId]+dir+photos.length) % photos.length;
-  const idx = photoIndices[stopId];
+  // Step to the next photo that actually loads; skip any that fail
+  window._badPhotos = window._badPhotos || {};
+  let tries = 0, idx = photoIndices[stopId];
   const img = document.getElementById(`photo-${stopId}-img`);
-  if (img) {
-    img.style.opacity='0';
-    img.style.transition='opacity 0.22s';
-    setTimeout(()=>{ img.src=photos[idx]; img.style.opacity='1'; }, 220);
-  }
+  const dots = () => photos.forEach((_,di)=>{
+    const d=document.getElementById(`photo-${stopId}-dot-${di}`);
+    if(d) d.className='photo-dot'+(di===photoIndices[stopId]?' active':'');
+  });
+  const tryNext = () => {
+    do { idx = (idx + dir + photos.length) % photos.length; tries++; }
+    while (window._badPhotos[photos[idx]] && tries <= photos.length);
+    if (tries > photos.length) return;
+    const probe = new Image();
+    probe.referrerPolicy = 'no-referrer';
+    probe.onload = () => {
+      photoIndices[stopId] = idx;
+      if (img) { img.style.transition='opacity 0.2s'; img.style.opacity='0';
+        setTimeout(()=>{ img.src = photos[idx]; img.style.opacity='1'; dots(); }, 200); }
+    };
+    probe.onerror = () => { window._badPhotos[photos[idx]] = true; if (tries < photos.length) tryNext(); };
+    probe.src = photos[idx];
+  };
+  tryNext();
+  return;
   // Update dots
   photos.forEach((_,di)=>{
     const d=document.getElementById(`photo-${stopId}-dot-${di}`);
