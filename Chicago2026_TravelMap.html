@@ -1403,7 +1403,7 @@ const stops = [
    ]
   },
   "weather": "~4°C / -3°C · partly sunny, light snow possible late",
-  "notes": "Your base for four nights, at the east end of Navy Pier. Dinner tonight: Chef Art Smith's Reunion (600 E Grand Ave, 5-min covered walk) or Robert's Pizza and Dough Co. (465 N McClurg Ct). Daily departures at 10:30 AM via the east-lakefront route avoid United Center game traffic."
+  "notes": "Your base for four nights, at the east end of Navy Pier. Daily departures at 10:30 AM via the east-lakefront route avoid United Center game traffic."
  },
  {
   "id": 3,
@@ -1451,7 +1451,7 @@ const stops = [
    ]
   },
   "weather": "~3°C / -3°C · ice turning to snow (indoor day)",
-  "notes": "2:00 PM Anne Frank The Exhibition · 3:00 PM Motion Simulators · 3:15–4:35 PM Christmas Around the World and the U-505 Submarine · 4:40 PM Flight Simulators. Dinner in Hyde Park at Virtue Restaurant or The Promontory, then one ride back to Navy Pier."
+  "notes": "2:00 PM Anne Frank The Exhibition · 3:00 PM Motion Simulators · 3:15–4:35 PM Christmas Around the World and the U-505 Submarine · 4:40 PM Flight Simulators."
  },
  {
   "id": 5,
@@ -1475,7 +1475,7 @@ const stops = [
    ]
   },
   "weather": "~5°C / -3°C · icy mix early, clearing midday (warmest day)",
-  "notes": "Warmest midday window. Early lunch beneath Cloud Gate (“The Bean”) at Millennium Hall first. Weather backup: if river ice cancels sailings, swap to 360 CHICAGO at 875 N Michigan Ave."
+  "notes": "Warmest midday window. Weather backup: if river ice cancels sailings, swap to 360 CHICAGO at 875 N Michigan Ave."
  },
  {
   "id": 6,
@@ -1498,7 +1498,7 @@ const stops = [
    ]
   },
   "weather": "~5°C / -3°C · clearing midday",
-  "notes": "About two hours: pick your galleries (Impressionists, Modern Wing). Leave by 3:20 PM for Skydeck. Optional $7/person upgrade for Mary Cassatt: After Impressionism. Dinner in the West Loop after Skydeck: Alla Vita (564 W Randolph St) or avec (615 W Randolph St)."
+  "notes": "About two hours: pick your galleries (Impressionists, Modern Wing). Leave by 3:20 PM for Skydeck. Optional $7/person upgrade for Mary Cassatt: After Impressionism."
  },
  {
   "id": 7,
@@ -1546,7 +1546,7 @@ const stops = [
    ]
   },
   "weather": "~4°C / -4°C · dry, partly sunny",
-  "notes": "Your only attraction today: a slow morning, then leave about 12:15 PM (25–35 min ride) and have lunch in Hyde Park first. 4-level museum, the Nelson Mandela Sky Room, the Forum Building and 19.3 acres of gardens. Final-night dinner: Girl & The Goat (809 W Randolph St) or Volare (201 E Grand Ave). Ask your driver to use Randolph or Lake St to avoid Blackhawks game traffic."
+  "notes": "Your only attraction today: a slow morning, then leave about 12:15 PM (25–35 min ride) and have lunch in Hyde Park first. 4-level museum, the Nelson Mandela Sky Room, the Forum Building and 19.3 acres of gardens."
  },
  {
   "id": 9,
@@ -1564,7 +1564,7 @@ const stops = [
    "note": "Leave Navy Pier by about 11:15 AM · ~45–60 min to O'Hare"
   },
   "weather": "~3°C / -5°C · cloudy, slight chance of flurries",
-  "notes": "Coffee and breakfast in Streeterville (Beatrix, 671 N St Clair St, or Stan's Donuts, 259 E Erie St), then pack up. Pickup pin: “Sable at Navy Pier, 900 E Grand Ave”."
+  "notes": "Breakfast is included at the hotel, then pack up and check out. Pickup pin: “Sable at Navy Pier, 900 E Grand Ave”."
  },
  {
   "id": 10,
@@ -1605,6 +1605,26 @@ const stops = [
   "notes": "Home! What a Chicago winter getaway."
  }
 ];
+
+
+/* ── Meal ideas near each stop (suggestions only, nothing is booked) ── */
+const mealIdeas = {
+  2: [["Breakfast","Included at the hotel every morning"],
+      ["Dinner · tonight","Reunion by Chef Art Smith, 600 E Grand Ave (on the pier, short covered walk)"],
+      ["Dinner · alternatives","Giordano's deep dish, 730 N Rush St · Robert's Pizza and Dough Co., 465 N McClurg Ct"]],
+  3: [["Lunch","Inside Shedd: Soundings Café or Bubble Net Food Court. Warm and quick."]],
+  4: [["Dinner","Medici on 57th, 1327 E 57th St (casual pizza and burgers)"],
+      ["Dinner · more","Virtue Restaurant, 1462 E 53rd St (Southern, reserve) · The Promontory, 5311 S Lake Park Ave (tavern fare)"]],
+  5: [["Lunch before the cruise","The Gage, 24 S Michigan Ave (gastropub across from Millennium Park) · Cindy's Rooftop, 12 S Michigan Ave (park views)"]],
+  6: [["Snack","Museum café inside, or grab something on Michigan Ave on the way to Skydeck"]],
+  7: [["Dinner · deep dish","Lou Malnati's, 439 N Wells St (River North, about 10 min away)"],
+      ["Dinner · West Loop","Alla Vita, 564 W Randolph St · avec, 615 W Randolph St · Girl & The Goat, 809 W Randolph St (reserve well ahead)"]],
+  8: [["Morning coffee","Starbucks Reserve Roastery, 646 N Michigan Ave, on your Mag Mile walk"],
+      ["Lunch before 2:00 PM","Valois, 1518 E 53rd St (classic Hyde Park cafeteria) · Medici on 57th, 1327 E 57th St"],
+      ["Dinner","Portillo's, 100 W Ontario St (hot dogs, Italian beef) · Volare, 201 E Grand Ave · Gibsons, 1028 N Rush St"]],
+  9: [["Breakfast","Included at the hotel before you leave"]],
+};
+stops.forEach(s => { if (mealIdeas[s.id]) s.meals = mealIdeas[s.id]; });
 
 /* ============================================================
    MAP — vars declared here; initialised inside init() once Leaflet loads
@@ -1898,6 +1918,8 @@ function buildDetail(stop) {
   html += '<div class="detail-inner">';
   if (stop.weather && stop.weather.includes('°C')) html += `<div class="detail-section"><div class="detail-section-label">🌡 Forecast</div><p class="note-text" style="font-style:normal">${stop.weather}</p></div>`;
   html += `<div class="detail-section"><p class="note-text">${stop.notes}</p></div>`;
+  if (stop.meals) html += `<div class="detail-section"><div class="detail-section-label">🍽 Eat nearby · ideas only</div>` +
+    stop.meals.map(m => `<div class="detail-row"><span class="lbl">${m[0]}</span><span class="val">${m[1]}</span></div>`).join('') + `</div>`;
 
   // Layover card
   if (stop.layover) {
