@@ -1660,8 +1660,12 @@ function buildMarkersAndLists() {
   lightTile = L.layerGroup([_esri('World_Light_Gray_Base', { attribution:'Tiles © Esri — Esri, HERE, Garmin, OpenStreetMap contributors', maxNativeZoom:16, maxZoom:18 }), _esri('World_Light_Gray_Reference', { maxNativeZoom:16, maxZoom:18 })]);
   darkTile.addTo(map);
 
-  L.polyline(stops.map(s=>[s.lat,s.lng]),
-    { color:'rgba(201,168,76,0.42)', weight:2, dashArray:'6 5' }).addTo(map);
+  // One dashed line per leg; a taxi leg's line is replaced by the real road route once it loads
+  legs.forEach((leg, i) => {
+    const [a, b] = legEnds(i);
+    if (a && b) legLines[i] = L.polyline([[a.lat,a.lng],[b.lat,b.lng]],
+      { color:'rgba(201,168,76,0.42)', weight:2, dashArray:'6 5' }).addTo(map);
+  });
 
   const mobileList = null; // mobile list removed
   const desktopList = document.getElementById('desktopStopsList');
@@ -2858,6 +2862,7 @@ detailPanel.addEventListener('touchend', e => {
 /* ============================================================
    REAL ROAD ROUTES (OSRM, OpenStreetMap data). Falls back to a straight line.
 ============================================================ */
+const legLines = {};     // leg index -> straight dashed placeholder line
 const roadRoutes = {};   // leg index -> { pts:[[lat,lng],...], cum:[metres...], total }
 function legEnds(i) {
   const fromId = i === 0 ? 0 : legs[i - 1].to;
@@ -2886,20 +2891,27 @@ function loadRoadRoutes() {
     if (leg.mode !== 'taxi') return;
     const [a, b] = legEnds(i);
     if (!a || !b) return;
-    const url = 'https://router.project-osrm.org/route/v1/driving/' +
-      a.lng + ',' + a.lat + ';' + b.lng + ',' + b.lat + '?overview=full&geometries=geojson';
-    fetch(url).then(r => r.json()).then(j => {
-      const c = j && j.routes && j.routes[0] && j.routes[0].geometry.coordinates;
-      if (!c || c.length < 2) return;
-      const pts = c.map(q => [q[1], q[0]]);
-      const cum = [0];
-      for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + haversine(pts[k - 1], pts[k]));
-      roadRoutes[i] = { pts, cum, total: cum[cum.length - 1] || 1 };
-      L.polyline(pts, { color:'#c9a84c', weight:4, opacity:0.85 }).addTo(map);
-    }).catch(() => {});
+    const tail = a.lng + ',' + a.lat + ';' + b.lng + ',' + b.lat + '?overview=full&geometries=geojson';
+    const urls = ['https://router.project-osrm.org/route/v1/driving/' + tail,
+                  'https://routing.openstreetmap.de/routed-car/route/v1/driving/' + tail];
+    const attempt = (n) => {
+      if (n >= urls.length) { console.warn('Road route unavailable for leg', i); return; }
+      fetch(urls[n]).then(r => r.json()).then(j => {
+        const c = j && j.routes && j.routes[0] && j.routes[0].geometry.coordinates;
+        if (!c || c.length < 2) throw new Error('no route');
+        const pts = c.map(q => [q[1], q[0]]);
+        const cum = [0];
+        for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + haversine(pts[k - 1], pts[k]));
+        roadRoutes[i] = { pts, cum, total: cum[cum.length - 1] || 1 };
+        if (legLines[i]) legLines[i].remove();
+        L.polyline(pts, { color:'#c9a84c', weight:4, opacity:0.85 }).addTo(map);
+      }).catch(() => attempt(n + 1));
+    };
+    attempt(0);
   });
 }
 
+console.log('Chicago map build 2026-12-24 17:50 · two-person photo · road routes');
 function init() {
   buildMarkersAndLists();
   loadRoadRoutes();
