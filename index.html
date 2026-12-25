@@ -2340,9 +2340,11 @@ function playStayMusic(stopId) {
   stopCurrentSound();
   const ctx = getAudioCtx();
   const nodes = [];
+  const _p = stayMusicProfiles[stopId];
+  const LEVEL = (_p && _p.lead === 'guitar') ? 0.22 : 0.5;   // guitar is naturally louder
   const master = ctx.createGain();
   master.gain.setValueAtTime(0, ctx.currentTime);
-  master.gain.linearRampToValueAtTime(0.22, ctx.currentTime + 0.8);
+  master.gain.linearRampToValueAtTime(LEVEL, ctx.currentTime + 0.8);
   master.connect(ctx.destination);
   nodes.push(master);
   const rev = makeReverb(ctx, 1.6, 2.4);
@@ -2389,7 +2391,7 @@ function playStayMusic(stopId) {
     o.start(t); o.stop(t + dur + 0.02); o2.start(t); o2.stop(t + dur + 0.02); nodes.push(o, o2, lp, g, g2);
   }
   function pianoNote(freq, t, dur, vol) {
-    [[1, 1], [2, 0.35], [3, 0.12], [4, 0.05]].forEach(([h, a]) => {
+    [[1, 1], [2, 0.35], [3, 0.12]].forEach(([h, a]) => {
       const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq * h;
       const g = ctx.createGain(); g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(vol * a, t + 0.006);
@@ -2442,9 +2444,12 @@ function playStayMusic(stopId) {
     nodes.push(o, flt, g, vib, vg);
   }
 
-  const CHORUSES = Math.max(1, Math.ceil(50 / (48 * beat)));   // about 50 s of music, kept light for phones
+  // Schedule one 12-bar chorus at a time, and queue the next one ahead of time.
+  // Keeps the number of audio nodes small (phones struggled with thousands at once) and loops until you continue.
   let mi = 0;
-  for (let c = 0; c < CHORUSES; c++) {
+  const chorusLen = barLen * 12;
+  const me = { mode: 'stay', nodes };
+  function scheduleChorus(c) {
     for (let bar = 0; bar < 12; bar++) {
       const root = prog[bar];
       const bt = t0 + (c * 12 + bar) * barLen;
@@ -2488,7 +2493,17 @@ function playStayMusic(stopId) {
       }
     }
   }
-  currentSound = { mode: 'stay', nodes };
+  currentSound = me;
+  scheduleChorus(0);
+  let nextChorus = 1;
+  const pump = () => {
+    if (currentSound !== me) return;
+    scheduleChorus(nextChorus++);
+    // drop finished nodes' references to keep memory flat
+    if (nodes.length > 4000) nodes.splice(0, nodes.length - 2500);
+    setTimeout(pump, chorusLen * 1000);
+  };
+  setTimeout(pump, chorusLen * 500);
 }
 
 // ── Interpolate lat/lng along a leg ───────────────────────────────────────
