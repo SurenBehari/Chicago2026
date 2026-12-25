@@ -1655,9 +1655,9 @@ function buildStopItem(stop, i, listEl) {
 function buildMarkersAndLists() {
   map = L.map('map', { center:[-10,-75], zoom:5, zoomControl:false, attributionControl:false });
   L.control.attribution({ position: 'topleft', prefix: false }).addTo(map);
-  darkTile = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { className:'osm-dark', attribution:'© OpenStreetMap contributors', maxZoom:18 });
-  lightTile = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', 
-    { attribution:'© OpenStreetMap contributors', maxZoom:18 });
+  const _esri = (n, o) => L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/'+n+'/MapServer/tile/{z}/{y}/{x}', o);
+  darkTile = L.layerGroup([_esri('World_Dark_Gray_Base', { attribution:'Tiles © Esri — Esri, HERE, Garmin, OpenStreetMap contributors', maxNativeZoom:16, maxZoom:18 }), _esri('World_Dark_Gray_Reference', { maxNativeZoom:16, maxZoom:18 })]);
+  lightTile = L.layerGroup([_esri('World_Light_Gray_Base', { attribution:'Tiles © Esri — Esri, HERE, Garmin, OpenStreetMap contributors', maxNativeZoom:16, maxZoom:18 }), _esri('World_Light_Gray_Reference', { maxNativeZoom:16, maxZoom:18 })]);
   darkTile.addTo(map);
 
   L.polyline(stops.map(s=>[s.lat,s.lng]),
