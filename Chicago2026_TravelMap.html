@@ -1664,7 +1664,7 @@ function buildMarkersAndLists() {
   legs.forEach((leg, i) => {
     const [a, b] = legEnds(i);
     if (a && b) legLines[i] = L.polyline([[a.lat,a.lng],[b.lat,b.lng]],
-      { color:'rgba(201,168,76,0.42)', weight:2, dashArray:'6 5' }).addTo(map);
+      { color:'rgba(201,168,76,0.42)', weight:2, dashArray:'6 5', noClip:true }).addTo(map);
   });
 
   const mobileList = null; // mobile list removed
@@ -2904,7 +2904,7 @@ function loadRoadRoutes() {
         for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + haversine(pts[k - 1], pts[k]));
         roadRoutes[i] = { pts, cum, total: cum[cum.length - 1] || 1 };
         if (legLines[i]) legLines[i].remove();
-        L.polyline(pts, { color:'#c9a84c', weight:4, opacity:0.85 }).addTo(map);
+        L.polyline(pts, { color:'#c9a84c', weight:4, opacity:0.85, noClip:true }).addTo(map);
       }).catch(() => attempt(n + 1));
     };
     attempt(0);
